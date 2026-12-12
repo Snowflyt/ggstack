@@ -1,0 +1,36 @@
+# Starting participants
+
+Start each participant in a new CLI process, in its own empty directory outside any project. Give it a copy of the files it may change. Write the event log outside the working directory so it won't become part of the task. Resume the same session for follow-ups and the debrief.
+
+Put the tool on PATH in the form users get it. On Windows, test the actual launcher. We have seen `cmd.exe` treat a quoted pipe as a pipeline through a `.cmd` shim and PowerShell split `a,b` or drop `--` through a `.ps1` shim. Check the arguments that reached the executable.
+
+The examples use Bash. Set `task` to the prompt and `log` to an absolute path unique to this participant. Keep the model and effort fixed across variants.
+
+## Claude Code
+
+```sh
+env -u CLAUDECODE CLAUDE_CODE_ENTRYPOINT=toolcraft-test CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 \
+  claude -p "$task" --model opus --effort high --output-format stream-json --verbose \
+  --allowedTools "Bash,Read,Edit,Write,Grep,Glob" --disallowedTools "NotebookEdit,Agent" > "$log"
+
+env -u CLAUDECODE CLAUDE_CODE_ENTRYPOINT=toolcraft-test CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 \
+  claude -p "$followup" --resume "$session_id" --model opus --effort high \
+  --output-format stream-json --verbose >> "$log"
+```
+
+Save `session_id` from the stream. Put the prompt right after `-p` so a tool list doesn't swallow it. Adjust the example permissions to the task. A shell can change files even if you take away the editor.
+
+## Codex
+
+Choose a visible model from `codex debug models` and set `model` to its slug. Keep the working directory the same on resume.
+
+```sh
+codex --no-daemon exec -m "$model" -c model_reasoning_effort=high \
+  -s workspace-write --skip-git-repo-check --json "$task" < /dev/null > "$log"
+
+codex --no-daemon exec resume "$thread_id" "$followup" -m "$model" \
+  -c model_reasoning_effort=high -c sandbox_mode=workspace-write \
+  --skip-git-repo-check --json < /dev/null >> "$log"
+```
+
+Save `thread_id` from `thread.started`. A fresh thread can still see global instructions such as `~/.codex/AGENTS.md`. Check what the participant actually received before you count the result.

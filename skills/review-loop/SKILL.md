@@ -1,7 +1,7 @@
 ---
 name: review-loop
 description: Ask a second model to review a change, verify the findings and bring fixes back to the same thread. Run only when the user asks for a review loop.
-argument-hint: "[opus|sol|astra] [scope]"
+argument-hint: "[opus|sol|astra|neon] [scope]"
 disable-model-invocation: true
 ---
 

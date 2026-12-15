@@ -9,11 +9,11 @@ disable-model-invocation: true
 
 Check every finding yourself.
 
-Use one [read-only reviewer](reviewers.md) throughout, with Sol for Claude Code and Opus for Codex unless the user picks a model.
+Use one [reviewer](reviewers.md) throughout, with Sol for Claude Code and Opus for Codex unless the user picks a model.
 
 Give the reviewer the patch, relevant untracked files, callers and check results. Leave out unrelated edits and private data.
 
-> What’s the shortest way to make this change fail? Point to the line responsible and suggest the smallest fix. What can we delete?
+> What’s the shortest way to make this change fail? Run tests as needed. Keep reproductions in a temporary directory and leave the patch unchanged. Point to the line responsible and suggest the smallest fix. What can we delete?
 
 For each new test, show a realistic regression it catches that the existing tests miss. Try it on the broken code first.
 

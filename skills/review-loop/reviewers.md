@@ -1,19 +1,18 @@
 # Run a reviewer
 
-Use the signed-in CLI for the chosen model. Run these Bash commands from the checkout under review. On Windows, use Git Bash as your regular user.
+The reviewer can run commands and write files without approval. Use a trusted, isolated environment. Run these Bash commands from the checkout under review. On Windows, use Git Bash as your regular user.
 
-Create a private folder with `work=$(mktemp -d)`. Start with `n=1` and write each request to `$work/brief$n.md`. Include the actual diff and the contents of new files. The reviewer gets read access to the checkout, so wait for its reply before editing.
+Create a private folder with `work=$(mktemp -d)`. Start with `n=1` and write each request to `$work/brief$n.md`. Include the actual diff and the contents of new files. Wait for the reply before editing so the reviewer tests the patch you sent.
 
 ## Opus
 
 Start with `model=opus` for the current Opus. Use a specific model ID if requested.
 
 ```sh
-resume=()
-if (( n > 1 )); then resume=(--resume "$session_id"); fi
-env -u CLAUDECODE CLAUDE_CODE_ENTRYPOINT=review-loop claude -p "${resume[@]}" \
-  --model "$model" --effort xhigh --tools Read,Glob,Grep --permission-mode dontAsk \
-  --strict-mcp-config --output-format json < "$work/brief$n.md" > "$work/r$n.json"
+args=(--model "$model" --effort xhigh --dangerously-skip-permissions)
+if (( n > 1 )); then args+=(--resume "$session_id"); fi
+env -u CLAUDECODE CLAUDE_CODE_ENTRYPOINT=review-loop \
+  claude -p "${args[@]}" --output-format json < "$work/brief$n.md" > "$work/r$n.json"
 ```
 
 Read `result` on success and save `session_id`. If `modelUsage` identifies a single Opus version, use that ID for the rest of this review.
@@ -30,8 +29,8 @@ model=$(codex debug models | jq -er --arg family "$family" '
 ```
 
 ```sh
-codex --no-daemon exec -m "$model" -c model_reasoning_effort=xhigh -s read-only \
-  --skip-git-repo-check --json -o "$work/r1.md" - \
+codex --no-daemon exec -m "$model" -c model_reasoning_effort=xhigh \
+  --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json -o "$work/r1.md" - \
   < "$work/brief1.md" > "$work/r1.jsonl"
 ```
 
@@ -39,7 +38,7 @@ Read `r1.md` and save `thread_id` from the `thread.started` event. For subsequen
 
 ```sh
 codex --no-daemon exec resume "$thread_id" -m "$model" -c model_reasoning_effort=xhigh \
-  -c sandbox_mode=read-only --skip-git-repo-check --json -o "$work/r$n.md" - \
+  --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json -o "$work/r$n.md" - \
   < "$work/brief$n.md" > "$work/r$n.jsonl"
 ```
 
@@ -55,12 +54,10 @@ test -n "$model" || exit 1
 Send each brief as one JSON line. Plain `-p` ignores a redirected brief.
 
 ```sh
-resume=()
-if (( n > 1 )); then resume=(--conversation "$conversation_id"); fi
+args=(--model "$model" --dangerously-skip-permissions --disable-slash-commands)
+if (( n > 1 )); then args+=(--conversation "$conversation_id"); fi
 jq -Rsc '{event:"user",message:{content:.}}' < "$work/brief$n.md" |
-  agy --model "$model" "${resume[@]}" --disable-slash-commands \
-    --settings '{"permissions":{"deny":["write_file(*)","command(*)","mcp(*)","execute_url(*)","download_url(*)"]}}' \
-    --input-format stream-json --output-format stream-json > "$work/r$n.jsonl"
+  agy "${args[@]}" --input-format stream-json --output-format stream-json > "$work/r$n.jsonl"
 ```
 
 Check `init.model` and save the first event’s `conversation_id`. Read `result.response` when `result.status` is `SUCCESS`.

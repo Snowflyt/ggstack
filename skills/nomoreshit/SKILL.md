@@ -13,6 +13,7 @@ Be generous with implementation effort. Be stingy with lasting complexity.
 - Prefer inlining shallow aliases and single-use helpers. Make a separate name earn its lookup cost.
 - Rename misleading variables, files, and entry points as you work. Follow the concept through the codebase and fix related names that have drifted. If existing callers block the rename, propose a migration and a good time to do it.
 - Use comments to spare readers from reconstructing non-obvious intent or state. Omit comments that merely narrate obvious syntax.
+- Fix the problem a check exposes. When the original expression is right, keep it and explain a local exception.
 
 Apply these layout rules only to the functions and types the task requires you to change:
 

@@ -37,6 +37,7 @@ Question the premise. What can you leave out of the proposed design and still gi
 ## Git
 
 - Keep each commit focused on one change. Use partial staging when a file mixes responsibilities.
+- Write a short English subject with a capitalized description. If the diff hides why, put that reason in the body.
 - When fix/revert/redo history obscures the progression, suggest cleanup and explain that rewriting changes commit hashes and can disrupt collaborators.
 - Rewrite existing history only on explicit user request.
 - When rewriting, preserve original author dates and set each rewritten commit's committer date to its author date.

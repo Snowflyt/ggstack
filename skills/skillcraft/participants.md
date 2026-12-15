@@ -34,3 +34,21 @@ codex --no-daemon exec resume "$thread_id" "$followup" -m "$model" \
 ```
 
 Save `thread_id` from `thread.started`. A fresh thread can still see global instructions such as `~/.codex/AGENTS.md`. Check what the participant actually received before you count the result.
+
+## Gemini via Antigravity
+
+For A/B tests with `agy`, run both variants on Neon High and Hydrogen XHigh. Resolve each model once from `agy models` and keep its ID for the whole experiment.
+
+```sh
+variant=neon-high  # or hydrogen-xhigh
+model=$(agy models | cut -f1 | grep -E "^gemini-[0-9.]+-$variant$" | sort -V | tail -1)
+test -n "$model" || exit 1
+
+agy --model "$model" --disable-slash-commands --output-format stream-json \
+  -p "$task" < /dev/null > "$log"
+
+agy --model "$model" --conversation "$conversation_id" --disable-slash-commands \
+  --output-format stream-json -p "$followup" < /dev/null >> "$log"
+```
+
+Save `conversation_id` from `init` and check `init.model`. Read tool calls in `step_update` and the answer in `result.response`. Omit `--disable-slash-commands` when testing skill discovery.

@@ -39,11 +39,11 @@ Save `thread_id` from `thread.started`. A fresh thread can still see global inst
 
 ## Gemini via Antigravity
 
-For A/B tests with `agy`, run both variants on Neon High and Hydrogen XHigh. Resolve each model once from `agy models` and keep its ID for the whole experiment.
+For A/B tests with `agy`, run both variants on Neon High and Helium XHigh. Resolve each model once from `agy models` and keep its ID for the whole experiment.
 
 ```sh
-variant=neon-high  # or hydrogen-xhigh
-model=$(agy models | cut -f1 | grep -E "^gemini-[0-9.]+-$variant$" | sort -V | tail -1)
+variant=neon-high  # or helium-xhigh
+model=$(agy models | cut -f1 | grep -E "^gemini-([0-9.]+-)?$variant$" | sort -V | tail -1)
 test -n "$model" || exit 1
 
 agy --model "$model" --dangerously-skip-permissions --disable-slash-commands \

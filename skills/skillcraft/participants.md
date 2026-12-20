@@ -24,15 +24,23 @@ Save `session_id` from the stream.
 
 ## Codex
 
-Choose a visible model from `codex debug models` and set `model` to its slug. Keep the working directory the same on resume.
+Run both variants on Sol XHigh and Astra High. Resolve the newest visible version of each family once per experiment.
 
 ```sh
-codex --no-daemon exec -m "$model" -c model_reasoning_effort=high \
-  --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json "$task" < /dev/null > "$log"
+family=sol  # or astra
+case "$family" in
+  sol) effort=xhigh ;;
+  astra) effort=high ;;
+  *) exit 1 ;;
+esac
+model=$(codex debug models | jq -er --arg family "$family" '
+  [.models[] | select(.visibility == "list") | .slug | select(endswith("-" + $family))]
+  | max_by(split("-")[1] | split(".") | map(tonumber)) // empty
+') || exit 1
 
-codex --no-daemon exec resume "$thread_id" "$followup" -m "$model" \
-  -c model_reasoning_effort=high \
-  --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json < /dev/null >> "$log"
+args=(-m "$model" -c "model_reasoning_effort=$effort" --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json)
+codex --no-daemon exec "${args[@]}" "$task" < /dev/null > "$log"
+codex --no-daemon exec resume "$thread_id" "$followup" "${args[@]}" < /dev/null >> "$log"
 ```
 
 Save `thread_id` from `thread.started`. A fresh thread can still see global instructions such as `~/.codex/AGENTS.md`. Check what the participant actually received before you count the result.

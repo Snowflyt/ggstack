@@ -9,7 +9,7 @@ Create a private folder with `work=$(mktemp -d)`. Start with `n=1` and write eac
 Start with `model=opus` for the current Opus. Use a specific model ID if requested.
 
 ```sh
-args=(--model "$model" --effort xhigh --dangerously-skip-permissions)
+args=(--model "$model" --effort high --dangerously-skip-permissions)
 if (( n > 1 )); then args+=(--resume "$session_id"); fi
 env -u CLAUDECODE CLAUDE_CODE_ENTRYPOINT=review-loop \
   claude -p "${args[@]}" --output-format json < "$work/brief$n.md" > "$work/r$n.json"
@@ -19,9 +19,14 @@ Read `result` on success and save `session_id`. If `modelUsage` identifies a sin
 
 ## Sol or Astra
 
-Set `family` to `sol` or `astra`. Select the newest visible version once, or use the exact model ID requested.
+Set `family` to `sol` (XHigh) or `astra` (High). Select the newest visible version once, or use the exact model ID requested.
 
 ```sh
+case "$family" in
+  sol) effort=xhigh ;;
+  astra) effort=high ;;
+  *) exit 1 ;;
+esac
 model=$(codex debug models | jq -er --arg family "$family" '
   [.models[] | select(.visibility == "list") | .slug | select(endswith("-" + $family))]
   | max_by(split("-")[1] | split(".") | map(tonumber)) // empty
@@ -29,7 +34,7 @@ model=$(codex debug models | jq -er --arg family "$family" '
 ```
 
 ```sh
-codex --no-daemon exec -m "$model" -c model_reasoning_effort=xhigh \
+codex --no-daemon exec -m "$model" -c "model_reasoning_effort=$effort" \
   --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json -o "$work/r1.md" - \
   < "$work/brief1.md" > "$work/r1.jsonl"
 ```
@@ -37,7 +42,7 @@ codex --no-daemon exec -m "$model" -c model_reasoning_effort=xhigh \
 Read `r1.md` and save `thread_id` from the `thread.started` event. For subsequent rounds increment `n` and resume.
 
 ```sh
-codex --no-daemon exec resume "$thread_id" -m "$model" -c model_reasoning_effort=xhigh \
+codex --no-daemon exec resume "$thread_id" -m "$model" -c "model_reasoning_effort=$effort" \
   --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json -o "$work/r$n.md" - \
   < "$work/brief$n.md" > "$work/r$n.jsonl"
 ```
@@ -47,7 +52,7 @@ codex --no-daemon exec resume "$thread_id" -m "$model" -c model_reasoning_effort
 Resolve the newest Neon High once.
 
 ```sh
-model=$(agy models | cut -f1 | grep -E '^gemini-[0-9.]+-neon-high$' | sort -V | tail -1)
+model=$(agy models | cut -f1 | grep -E '^gemini-([0-9.]+-)?neon-high$' | sort -V | tail -1)
 test -n "$model" || exit 1
 ```
 

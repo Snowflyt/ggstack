@@ -10,9 +10,9 @@ Start with `model=opus` for the current Opus. Use a specific model ID if request
 
 ```sh
 args=(--model "$model" --effort high --dangerously-skip-permissions)
-if (( n > 1 )); then args+=(--resume "$session_id"); fi
+if ((n > 1)); then args+=(--resume "$session_id"); fi
 env -u CLAUDECODE CLAUDE_CODE_ENTRYPOINT=review-loop \
-  claude -p "${args[@]}" --output-format json < "$work/brief$n.md" > "$work/r$n.json"
+  claude -p "${args[@]}" --output-format json <"$work/brief$n.md" >"$work/r$n.json"
 ```
 
 Read `result` on success and save `session_id`. If `modelUsage` identifies a single Opus version, use that ID for the rest of this review.
@@ -23,9 +23,9 @@ Set `family` to `sol` (XHigh) or `astra` (High). Select the newest visible versi
 
 ```sh
 case "$family" in
-  sol) effort=xhigh ;;
-  astra) effort=high ;;
-  *) exit 1 ;;
+sol) effort=xhigh ;;
+astra) effort=high ;;
+*) exit 1 ;;
 esac
 model=$(codex debug models | jq -er --arg family "$family" '
   [.models[] | select(.visibility == "list") | .slug | select(endswith("-" + $family))]
@@ -36,7 +36,7 @@ model=$(codex debug models | jq -er --arg family "$family" '
 ```sh
 codex --no-daemon exec -m "$model" -c "model_reasoning_effort=$effort" \
   --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json -o "$work/r1.md" - \
-  < "$work/brief1.md" > "$work/r1.jsonl"
+  <"$work/brief1.md" >"$work/r1.jsonl"
 ```
 
 Read `r1.md` and save `thread_id` from the `thread.started` event. For subsequent rounds increment `n` and resume.
@@ -44,7 +44,7 @@ Read `r1.md` and save `thread_id` from the `thread.started` event. For subsequen
 ```sh
 codex --no-daemon exec resume "$thread_id" -m "$model" -c "model_reasoning_effort=$effort" \
   --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json -o "$work/r$n.md" - \
-  < "$work/brief$n.md" > "$work/r$n.jsonl"
+  <"$work/brief$n.md" >"$work/r$n.jsonl"
 ```
 
 ## Neon
@@ -60,9 +60,9 @@ Send each brief as one JSON line. Plain `-p` ignores a redirected brief.
 
 ```sh
 args=(--model "$model" --dangerously-skip-permissions --disable-slash-commands)
-if (( n > 1 )); then args+=(--conversation "$conversation_id"); fi
-jq -Rsc '{event:"user",message:{content:.}}' < "$work/brief$n.md" |
-  agy "${args[@]}" --input-format stream-json --output-format stream-json > "$work/r$n.jsonl"
+if ((n > 1)); then args+=(--conversation "$conversation_id"); fi
+jq -Rsc '{event:"user",message:{content:.}}' <"$work/brief$n.md" |
+  agy "${args[@]}" --input-format stream-json --output-format stream-json >"$work/r$n.jsonl"
 ```
 
 Check `init.model` and save the first event’s `conversation_id`. Read `result.response` when `result.status` is `SUCCESS`.

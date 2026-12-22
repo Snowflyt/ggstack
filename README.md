@@ -2,7 +2,7 @@
 
 Opinionated skills for coding agents.
 
-> Be generous with implementation effort. Be stingy with lasting complexity.
+> Be generous with effort. Be stingy with the complexity that outlives it.
 
 ## Skills
 

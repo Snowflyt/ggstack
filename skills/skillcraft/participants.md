@@ -62,3 +62,7 @@ agy --model "$model" --conversation "$conversation_id" --dangerously-skip-permis
 ```
 
 Save `conversation_id` from `init` and check `init.model`. Read tool calls in `step_update` and the answer in `result.response`. Omit `--disable-slash-commands` when testing skill discovery.
+
+## Weaker models
+
+Run these models in both arms and report their results separately. Their mistakes can suggest tests for the main group. When the main group does equally well, spend a few extra words to help weaker models, half a sentence at most.

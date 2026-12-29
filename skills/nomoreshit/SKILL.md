@@ -26,6 +26,7 @@ The code shouldn’t give away which requirement came last.
 Question the premise. What can you leave out of the proposed design and still give the user what they asked for?
 
 What can change independently? What stays true across cases?
+Would the problem still be this hard if we represented it differently?
 
 - Trace a workaround back to the decision that forced it. If it was wrong, replace it outright, even upstream.
 - Keep behavior unless the task or the program’s promises call for a change.
